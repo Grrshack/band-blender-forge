@@ -22,6 +22,7 @@ export type Database = {
           task: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error_message: string
@@ -45,6 +46,7 @@ export type Database = {
           task: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -67,6 +69,7 @@ export type Database = {
           id: number
           session_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           detail?: string
@@ -100,6 +103,7 @@ export type Database = {
           user_id: string
           vocals: string
         }
+        ComputedFields: never
         Insert: {
           bpm?: string
           created_at?: string
@@ -151,6 +155,7 @@ export type Database = {
           user_email: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           admin_note?: string
           created_at?: string
@@ -189,6 +194,7 @@ export type Database = {
         Row: {
           email: string
         }
+        ComputedFields: never
         Insert: {
           email: string
         }
@@ -208,6 +214,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -236,6 +243,7 @@ export type Database = {
           prompt_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           prompt_id: string
@@ -259,15 +267,16 @@ export type Database = {
       public_blends: {
         Row: {
           artists: string[]
-          blend_data: Json
+          blend_data: NonNullable<Json>
           created_at: string
           id: string
           slug: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           artists?: string[]
-          blend_data: Json
+          blend_data: NonNullable<Json>
           created_at?: string
           id?: string
           slug: string
@@ -275,7 +284,7 @@ export type Database = {
         }
         Update: {
           artists?: string[]
-          blend_data?: Json
+          blend_data?: NonNullable<Json>
           created_at?: string
           id?: string
           slug?: string
@@ -287,9 +296,11 @@ export type Database = {
         Row: {
           artists: string[] | null
           created_at: string
+          drop_at: string | null
           exclude_styles: string | null
           genre_tags: string[] | null
           id: string
+          lab_pick: boolean
           recipe_note: string | null
           style_tag: string
           suno_url: string | null
@@ -298,12 +309,15 @@ export type Database = {
           user_id: string | null
           vocal_prompt: Json | null
         }
+        ComputedFields: never
         Insert: {
           artists?: string[] | null
           created_at?: string
+          drop_at?: string | null
           exclude_styles?: string | null
           genre_tags?: string[] | null
           id?: string
+          lab_pick?: boolean
           recipe_note?: string | null
           style_tag: string
           suno_url?: string | null
@@ -315,9 +329,11 @@ export type Database = {
         Update: {
           artists?: string[] | null
           created_at?: string
+          drop_at?: string | null
           exclude_styles?: string | null
           genre_tags?: string[] | null
           id?: string
+          lab_pick?: boolean
           recipe_note?: string | null
           style_tag?: string
           suno_url?: string | null
@@ -333,15 +349,16 @@ export type Database = {
           created_at: string
           id: string
           name: string
-          state: Json
+          state: NonNullable<Json>
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
           name?: string
-          state?: Json
+          state?: NonNullable<Json>
           updated_at?: string
           user_id: string
         }
@@ -349,7 +366,7 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
-          state?: Json
+          state?: NonNullable<Json>
           updated_at?: string
           user_id?: string
         }
@@ -363,6 +380,7 @@ export type Database = {
           day: string | null
           task: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       usage_by_user: {
@@ -373,14 +391,22 @@ export type Database = {
           total_calls: number | null
           user_id: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
     Functions: {
       admin_usage_summary: { Args: { days?: number }; Returns: Json }
-      is_feedback_admin: { Args: never; Returns: boolean }
-      purge_ai_usage: { Args: never; Returns: undefined }
-      purge_app_events: { Args: never; Returns: undefined }
+      is_feedback_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      purge_ai_usage: { Args: Record<PropertyKey, never>; Returns: undefined }
+      purge_app_events: { Args: Record<PropertyKey, never>; Returns: undefined }
+      weekly_top_prompts: {
+        Args: { how_many?: number }
+        Returns: {
+          prompt_id: string
+          votes: number
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never
