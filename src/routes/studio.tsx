@@ -46,6 +46,7 @@ import { decodeShare, tokenFromHash, type SharePayload } from "@/lib/share";
 import { track } from "@/lib/stats";
 import { LYRIC_QUICK_SYMPTOMS, mergeSymptoms } from "@/lib/symptoms";
 import { StarterSteps } from "@/components/forge/StarterSteps";
+import { NextStepCard } from "@/components/forge/NextStepCard";
 import { TakeCheck } from "@/components/forge/TakeCheck";
 import { SongAnalyzer } from "@/components/forge/SongAnalyzer";
 import { SongCompare } from "@/components/forge/SongCompare";
@@ -637,6 +638,7 @@ function Index() {
                       onApply={(intent) => applyIntent(intent, true)}
                     />
                   )}
+                  <NextStepCard tab={tab} state={state} onGoTab={setTab} />
                 </div>
               </div>
             )}

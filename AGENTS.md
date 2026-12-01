@@ -10,3 +10,5 @@
 <!-- LOVABLE:END -->
 
 - Keep studio presentation in semantic global tokens and existing shared controls so visual refreshes preserve music workflows.
+
+- Next-step cards derive from `songSteps` in src/lib/song-status.ts via src/lib/next-action.ts — one source of truth for song progress.

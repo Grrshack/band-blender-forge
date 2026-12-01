@@ -16,6 +16,8 @@ import { Route as StudioRouteImport } from './routes/studio'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminFeedbackRouteImport } from './routes/admin.feedback'
 import { Route as BlendSlugRouteImport } from './routes/blend.$slug'
+import { Route as GenresIndexRouteImport } from './routes/genres.index'
+import { Route as GenresSlugRouteImport } from './routes/genres.$slug'
 import { Route as GuidesIndexRouteImport } from './routes/guides.index'
 import { Route as GuidesSlugRouteImport } from './routes/guides.$slug'
 import { Route as ToolsIndexRouteImport } from './routes/tools.index'
@@ -23,6 +25,7 @@ import { Route as ToolsBpmKeyFinderRouteImport } from './routes/tools.bpm-key-fi
 import { Route as ToolsLyricCheckerRouteImport } from './routes/tools.lyric-checker'
 import { Route as ToolsReleaseChecklistRouteImport } from './routes/tools.release-checklist'
 import { Route as ToolsSunoMetatagsRouteImport } from './routes/tools.suno-metatags'
+import { Route as ToolsSunoPromptCheckerRouteImport } from './routes/tools.suno-prompt-checker'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -57,6 +60,16 @@ const AdminFeedbackRoute = AdminFeedbackRouteImport.update({
 const BlendSlugRoute = BlendSlugRouteImport.update({
   id: '/blend/$slug',
   path: '/blend/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GenresIndexRoute = GenresIndexRouteImport.update({
+  id: '/genres/',
+  path: '/genres/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GenresSlugRoute = GenresSlugRouteImport.update({
+  id: '/genres/$slug',
+  path: '/genres/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GuidesIndexRoute = GuidesIndexRouteImport.update({
@@ -94,6 +107,11 @@ const ToolsSunoMetatagsRoute = ToolsSunoMetatagsRouteImport.update({
   path: '/tools/suno-metatags',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ToolsSunoPromptCheckerRoute = ToolsSunoPromptCheckerRouteImport.update({
+  id: '/tools/suno-prompt-checker',
+  path: '/tools/suno-prompt-checker',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -102,12 +120,15 @@ export interface FileRoutesByFullPath {
   '/studio': typeof StudioRoute
   '/admin/feedback': typeof AdminFeedbackRoute
   '/blend/$slug': typeof BlendSlugRoute
+  '/genres/$slug': typeof GenresSlugRoute
   '/guides/$slug': typeof GuidesSlugRoute
   '/tools/bpm-key-finder': typeof ToolsBpmKeyFinderRoute
   '/tools/lyric-checker': typeof ToolsLyricCheckerRoute
   '/tools/release-checklist': typeof ToolsReleaseChecklistRoute
   '/tools/suno-metatags': typeof ToolsSunoMetatagsRoute
+  '/tools/suno-prompt-checker': typeof ToolsSunoPromptCheckerRoute
   '/admin/': typeof AdminIndexRoute
+  '/genres/': typeof GenresIndexRoute
   '/guides/': typeof GuidesIndexRoute
   '/tools/': typeof ToolsIndexRoute
 }
@@ -118,12 +139,15 @@ export interface FileRoutesByTo {
   '/studio': typeof StudioRoute
   '/admin/feedback': typeof AdminFeedbackRoute
   '/blend/$slug': typeof BlendSlugRoute
+  '/genres/$slug': typeof GenresSlugRoute
   '/guides/$slug': typeof GuidesSlugRoute
   '/tools/bpm-key-finder': typeof ToolsBpmKeyFinderRoute
   '/tools/lyric-checker': typeof ToolsLyricCheckerRoute
   '/tools/release-checklist': typeof ToolsReleaseChecklistRoute
   '/tools/suno-metatags': typeof ToolsSunoMetatagsRoute
+  '/tools/suno-prompt-checker': typeof ToolsSunoPromptCheckerRoute
   '/admin': typeof AdminIndexRoute
+  '/genres': typeof GenresIndexRoute
   '/guides': typeof GuidesIndexRoute
   '/tools': typeof ToolsIndexRoute
 }
@@ -135,12 +159,15 @@ export interface FileRoutesById {
   '/studio': typeof StudioRoute
   '/admin/feedback': typeof AdminFeedbackRoute
   '/blend/$slug': typeof BlendSlugRoute
+  '/genres/$slug': typeof GenresSlugRoute
   '/guides/$slug': typeof GuidesSlugRoute
   '/tools/bpm-key-finder': typeof ToolsBpmKeyFinderRoute
   '/tools/lyric-checker': typeof ToolsLyricCheckerRoute
   '/tools/release-checklist': typeof ToolsReleaseChecklistRoute
   '/tools/suno-metatags': typeof ToolsSunoMetatagsRoute
+  '/tools/suno-prompt-checker': typeof ToolsSunoPromptCheckerRoute
   '/admin/': typeof AdminIndexRoute
+  '/genres/': typeof GenresIndexRoute
   '/guides/': typeof GuidesIndexRoute
   '/tools/': typeof ToolsIndexRoute
 }
@@ -153,12 +180,15 @@ export interface FileRouteTypes {
     | '/studio'
     | '/admin/feedback'
     | '/blend/$slug'
+    | '/genres/$slug'
     | '/guides/$slug'
     | '/tools/bpm-key-finder'
     | '/tools/lyric-checker'
     | '/tools/release-checklist'
     | '/tools/suno-metatags'
+    | '/tools/suno-prompt-checker'
     | '/admin/'
+    | '/genres/'
     | '/guides/'
     | '/tools/'
   fileRoutesByTo: FileRoutesByTo
@@ -169,12 +199,15 @@ export interface FileRouteTypes {
     | '/studio'
     | '/admin/feedback'
     | '/blend/$slug'
+    | '/genres/$slug'
     | '/guides/$slug'
     | '/tools/bpm-key-finder'
     | '/tools/lyric-checker'
     | '/tools/release-checklist'
     | '/tools/suno-metatags'
+    | '/tools/suno-prompt-checker'
     | '/admin'
+    | '/genres'
     | '/guides'
     | '/tools'
   id:
@@ -185,12 +218,15 @@ export interface FileRouteTypes {
     | '/studio'
     | '/admin/feedback'
     | '/blend/$slug'
+    | '/genres/$slug'
     | '/guides/$slug'
     | '/tools/bpm-key-finder'
     | '/tools/lyric-checker'
     | '/tools/release-checklist'
     | '/tools/suno-metatags'
+    | '/tools/suno-prompt-checker'
     | '/admin/'
+    | '/genres/'
     | '/guides/'
     | '/tools/'
   fileRoutesById: FileRoutesById
@@ -202,12 +238,15 @@ export interface RootRouteChildren {
   StudioRoute: typeof StudioRoute
   AdminFeedbackRoute: typeof AdminFeedbackRoute
   BlendSlugRoute: typeof BlendSlugRoute
+  GenresSlugRoute: typeof GenresSlugRoute
   GuidesSlugRoute: typeof GuidesSlugRoute
   ToolsBpmKeyFinderRoute: typeof ToolsBpmKeyFinderRoute
   ToolsLyricCheckerRoute: typeof ToolsLyricCheckerRoute
   ToolsReleaseChecklistRoute: typeof ToolsReleaseChecklistRoute
   ToolsSunoMetatagsRoute: typeof ToolsSunoMetatagsRoute
+  ToolsSunoPromptCheckerRoute: typeof ToolsSunoPromptCheckerRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  GenresIndexRoute: typeof GenresIndexRoute
   GuidesIndexRoute: typeof GuidesIndexRoute
   ToolsIndexRoute: typeof ToolsIndexRoute
 }
@@ -263,6 +302,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BlendSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/genres/': {
+      id: '/genres/'
+      path: '/genres'
+      fullPath: '/genres/'
+      preLoaderRoute: typeof GenresIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/genres/$slug': {
+      id: '/genres/$slug'
+      path: '/genres/$slug'
+      fullPath: '/genres/$slug'
+      preLoaderRoute: typeof GenresSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/guides/': {
       id: '/guides/'
       path: '/guides'
@@ -312,6 +365,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ToolsSunoMetatagsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tools/suno-prompt-checker': {
+      id: '/tools/suno-prompt-checker'
+      path: '/tools/suno-prompt-checker'
+      fullPath: '/tools/suno-prompt-checker'
+      preLoaderRoute: typeof ToolsSunoPromptCheckerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -322,12 +382,15 @@ const rootRouteChildren: RootRouteChildren = {
   StudioRoute: StudioRoute,
   AdminFeedbackRoute: AdminFeedbackRoute,
   BlendSlugRoute: BlendSlugRoute,
+  GenresSlugRoute: GenresSlugRoute,
   GuidesSlugRoute: GuidesSlugRoute,
   ToolsBpmKeyFinderRoute: ToolsBpmKeyFinderRoute,
   ToolsLyricCheckerRoute: ToolsLyricCheckerRoute,
   ToolsReleaseChecklistRoute: ToolsReleaseChecklistRoute,
   ToolsSunoMetatagsRoute: ToolsSunoMetatagsRoute,
+  ToolsSunoPromptCheckerRoute: ToolsSunoPromptCheckerRoute,
   AdminIndexRoute: AdminIndexRoute,
+  GenresIndexRoute: GenresIndexRoute,
   GuidesIndexRoute: GuidesIndexRoute,
   ToolsIndexRoute: ToolsIndexRoute,
 }
