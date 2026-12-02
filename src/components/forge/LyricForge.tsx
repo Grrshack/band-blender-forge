@@ -41,6 +41,7 @@ import { SINGER_TAGS, composeSunoLyrics, leadVocalTag, type Singer, vocalString 
 import { LYRIC_NOTATION, exportLyrics } from "@/lib/prompt-craft";
 import { cn } from "@/lib/utils";
 import { bpmFrom, clock, sectionTimes } from "@/lib/section-times";
+import { BeatClick } from "./BeatClick";
 import {
   INSTRUMENTAL_SECTION_TAGS,
   LYRIC_SECTION_TAGS,
@@ -652,6 +653,7 @@ export function LyricForge({
               ≈ {clock(timing.totalSec)} at {timing.bpm} BPM
               {timing.bpmGuessed ? " (no tempo in the style, so 100 is a guess)" : ""} · rough timing, Suno decides the real one
             </p>
+            <BeatClick bpm={timing.bpm} />
             {trapCount ? (
               <div className="flex flex-wrap items-start gap-2 rounded-lg border border-signal-mid/50 bg-signal-mid/10 px-3 py-2 text-xs">
                 <p className="min-w-0 flex-1 leading-relaxed">

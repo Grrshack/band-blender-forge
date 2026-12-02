@@ -1,5 +1,6 @@
 import { ExternalLink, Share2, Star, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +20,7 @@ import {
 } from "@/lib/download-budget";
 import { ratingDetail } from "@/lib/length-test";
 import { track } from "@/lib/stats";
+import { TakeCompare } from "./TakeCompare";
 import { markStep } from "@/lib/starter-steps";
 
 /** Log each generated take with a rating, see what changed between versions, and restore any prompt. */
@@ -84,6 +86,26 @@ export function TakeLog({
     setNote("");
     setLink("");
   };
+
+  // Paste a Suno link and the take logs itself with the current prompt; rate it afterwards.
+  const quickLog = (raw: string) => {
+    const url = raw.trim();
+    if (!isSunoUrl(url) || !style.trim()) return false;
+    if (takes.some((t) => t.sunoUrl === url)) {
+      setLink("");
+      toast.info("That Suno link is already in your take log.");
+      return true;
+    }
+    const noted = takeLabel ? `[${takeLabel} take] ${note}`.trim() : note;
+    onTakes([...takes, newTake(style, exclude, rating, noted, new Date(), url)]);
+    track("take_logged", ratingDetail(rating, lengthTest ?? ""));
+    markStep("rate");
+    setNote("");
+    setLink("");
+    toast.success("Take logged from the Suno link. Rate it or mark it Keeper below.");
+    return true;
+  };
+  const rate = (t: Take, r: Take["rating"]) => onTakes(takes.map((x) => (x.id === t.id ? { ...x, rating: r } : x)));
 
   const ordered = [...takes].map((t, i) => ({ t, prev: takes[i - 1] ?? null })).reverse();
 
@@ -159,10 +181,13 @@ export function TakeLog({
           <Input
             value={link}
             onChange={(e) => setLink(e.target.value)}
+            onPaste={(e) => {
+              if (quickLog(e.clipboardData.getData("text"))) e.preventDefault();
+            }}
             maxLength={300}
             inputMode="url"
             aria-invalid={linkBad}
-            placeholder="Suno link (optional)"
+            placeholder="Paste Suno link to log instantly"
             className={cn(
               "h-9 min-w-[160px] flex-1 border-border bg-card/60 text-sm focus-visible:ring-primary",
               linkBad && "border-destructive",
