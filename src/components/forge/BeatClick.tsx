@@ -13,32 +13,49 @@ export function BeatClick({ bpm: songBpm }: { bpm: number }) {
   const ctxRef = useRef<AudioContext | null>(null);
   const timerRef = useRef<number | null>(null);
   const bpmRef = useRef(bpm);
+  const activeRef = useRef(false);
+  const timeoutsRef = useRef(new Set<number>());
+  const nodesRef = useRef(new Set<OscillatorNode>());
   bpmRef.current = bpm;
 
   useEffect(() => setBpm(clampBpm(songBpm)), [songBpm]);
 
   const stop = () => {
+    activeRef.current = false;
     if (timerRef.current !== null) window.clearInterval(timerRef.current);
+    timeoutsRef.current.forEach((id) => window.clearTimeout(id));
+    timeoutsRef.current.clear();
+    nodesRef.current.forEach((node) => { try { node.stop(); } catch { /* ended */ } });
+    nodesRef.current.clear();
     timerRef.current = null;
     setOn(false);
     setBeat(-1);
   };
 
   useEffect(() => () => {
+    activeRef.current = false;
     if (timerRef.current !== null) window.clearInterval(timerRef.current);
+    timeoutsRef.current.forEach((id) => window.clearTimeout(id));
+    timeoutsRef.current.clear();
+    nodesRef.current.clear();
     void ctxRef.current?.close();
   }, []);
 
   const start = () => {
+    if (activeRef.current) return;
+    activeRef.current = true;
     const c = (ctxRef.current ??= new AudioContext());
     void c.resume();
     let next = c.currentTime + 0.05;
     let i = 0;
     // Look-ahead scheduler: queue clicks slightly ahead so timing stays tight.
     const schedule = () => {
+      if (!activeRef.current) return;
+      if (next < c.currentTime) next = c.currentTime + 0.05;
       while (next < c.currentTime + 0.12) {
         const accent = isAccent(i);
         const osc = c.createOscillator();
+        nodesRef.current.add(osc);
         const g = c.createGain();
         osc.frequency.value = accent ? 1600 : 1000;
         g.gain.setValueAtTime(accent ? 0.5 : 0.3, next);
@@ -46,8 +63,13 @@ export function BeatClick({ bpm: songBpm }: { bpm: number }) {
         osc.connect(g).connect(c.destination);
         osc.start(next);
         osc.stop(next + 0.06);
+        osc.onended = () => { nodesRef.current.delete(osc); osc.disconnect(); g.disconnect(); };
         const idx = i;
-        window.setTimeout(() => setBeat(idx % 4), Math.max(0, (next - c.currentTime) * 1000));
+        const timeout = window.setTimeout(() => {
+          timeoutsRef.current.delete(timeout);
+          if (activeRef.current) setBeat(idx % 4);
+        }, Math.max(0, (next - c.currentTime) * 1000));
+        timeoutsRef.current.add(timeout);
         next += beatSeconds(bpmRef.current);
         i++;
       }
@@ -79,7 +101,6 @@ export function BeatClick({ bpm: songBpm }: { bpm: number }) {
           <span key={n} className={cn("size-2 rounded-full bg-muted-foreground/30", beat === n && (n === 0 ? "bg-primary" : "bg-accent"))} />
         ))}
       </span>
-      <span className="text-muted-foreground">Sing or read along. Lines that won't fit the beat need trimming.</span>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { matchGains, rms, switchOffset, toDb } from "@/lib/ab-compare";
 import { cn } from "@/lib/utils";
+import { confirmLargeAudio } from "@/lib/audio/large-file";
 
 type Slot = { name: string; buffer: AudioBuffer; level: number };
 type Side = "a" | "b";
@@ -23,6 +24,9 @@ export function TakeCompare() {
   const srcRef = useRef<AudioBufferSourceNode | null>(null);
   const startedRef = useRef({ at: 0, offset: 0 });
   const rafRef = useRef(0);
+  const gainRef = useRef<GainNode | null>(null);
+  const loadIds = useRef({ a: 0, b: 0 });
+  const [loading, setLoading] = useState({ a: false, b: false });
 
   const ctx = () => (ctxRef.current ??= new AudioContext());
   const gains = slots.a && slots.b && match ? matchGains(slots.a.level, slots.b.level) : { a: 1, b: 1 };
@@ -48,6 +52,7 @@ export function TakeCompare() {
     const src = c.createBufferSource();
     src.buffer = slot.buffer;
     const g = c.createGain();
+    gainRef.current = g;
     g.gain.value = gains[which];
     src.connect(g).connect(c.destination);
     const from = switchOffset(offset, slot.buffer.duration);
@@ -61,6 +66,7 @@ export function TakeCompare() {
     };
     srcRef.current = src;
     startedRef.current = { at: c.currentTime, offset: from };
+    setPos(from);
     setPlaying(true);
     const tick = () => {
       setPos(startedRef.current.offset + c.currentTime - startedRef.current.at);
@@ -74,15 +80,31 @@ export function TakeCompare() {
     void ctxRef.current?.close();
   }, []);
 
+  useEffect(() => {
+    if (gainRef.current && ctxRef.current) {
+      gainRef.current.gain.setTargetAtTime(gains[side], ctxRef.current.currentTime, 0.01);
+    }
+  }, [gains.a, gains.b, side]);
+
   const load = async (which: Side, file: File | undefined) => {
-    if (!file) return;
+    if (!file || !confirmLargeAudio(file)) return;
+    const id = ++loadIds.current[which];
+    setLoading((s) => ({ ...s, [which]: true }));
+    if (which === side) {
+      stop();
+      setPlaying(false);
+      setPos(0);
+    }
     setError("");
     try {
       const buffer = await ctx().decodeAudioData(await file.arrayBuffer());
+      if (loadIds.current[which] !== id) return;
       const chans = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i));
       setSlots((s) => ({ ...s, [which]: { name: file.name, buffer, level: rms(chans) } }));
     } catch {
       setError(`Couldn't read ${file.name}. Use an MP3, WAV or M4A file.`);
+    } finally {
+      if (loadIds.current[which] === id) setLoading((s) => ({ ...s, [which]: false }));
     }
   };
 
@@ -91,7 +113,7 @@ export function TakeCompare() {
     const at = now();
     setSide(to);
     if (playing) start(to, at);
-    else setPos(at);
+    else setPos(switchOffset(at, slots[to]?.buffer.duration ?? 0));
   };
 
   const toggle = () => {
@@ -108,21 +130,20 @@ export function TakeCompare() {
     <div className="space-y-3 rounded-lg border border-border bg-card/40 p-3" data-testid="take-compare">
       <div>
         <span className="block font-mono text-[10px] tracking-[0.2em] text-muted-foreground uppercase">A/B compare two takes</span>
-        <p className="mt-1 text-[11px] text-muted-foreground">
-          Download two takes from Suno and drop them in. Flip between A and B at the same spot. Nothing is uploaded.
-        </p>
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
         {(["a", "b"] as const).map((k) => (
           <label
             key={k}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => { e.preventDefault(); void load(k, e.dataTransfer.files[0]); }}
             className={cn(
               "flex min-w-0 cursor-pointer items-center gap-2 rounded-md border border-dashed border-border px-3 py-2 text-xs",
               side === k && slots[k] && "border-primary bg-primary/10",
             )}
           >
             <span className="shrink-0 font-mono font-semibold">Take {k.toUpperCase()}</span>
-            <span className="min-w-0 flex-1 truncate text-muted-foreground">{slots[k]?.name ?? "Choose an audio file"}</span>
+            <span className="min-w-0 flex-1 truncate text-muted-foreground">{loading[k] ? "Reading audio…" : slots[k]?.name ?? "Drop or choose audio"}</span>
             {slots[k] && match && both ? (
               <span className="shrink-0 font-mono text-[10px] text-muted-foreground">{toDb(gains[k]).toFixed(1)} dB</span>
             ) : (
@@ -133,7 +154,7 @@ export function TakeCompare() {
               accept="audio/*"
               aria-label={`Take ${k.toUpperCase()} audio file`}
               className="sr-only"
-              onChange={(e) => void load(k, e.target.files?.[0])}
+              onChange={(e) => { void load(k, e.target.files?.[0]); e.target.value = ""; }}
             />
           </label>
         ))}
@@ -141,21 +162,23 @@ export function TakeCompare() {
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
       {current ? (
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" size="sm" onClick={toggle} className="h-8 gap-1.5 text-xs">
+          <Button type="button" size="sm" disabled={loading[side]} onClick={toggle} className="h-8 gap-1.5 text-xs">
             {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />} {playing ? "Pause" : "Play"}
           </Button>
           <div className="flex overflow-hidden rounded-md border border-border" role="group" aria-label="Which take">
             {(["a", "b"] as const).map((k) => (
-              <button
+              <Button
                 key={k}
                 type="button"
-                disabled={!slots[k]}
+                disabled={!slots[k] || loading[k]}
+                variant={side === k ? "default" : "ghost"}
+                size="sm"
                 aria-pressed={side === k}
                 onClick={() => flip(k)}
-                className={cn("px-3 py-1 font-mono text-xs disabled:opacity-40", side === k ? "bg-primary text-primary-foreground" : "bg-card")}
+                className="h-8 rounded-none px-3 font-mono text-xs"
               >
                 {k.toUpperCase()}
-              </button>
+              </Button>
             ))}
           </div>
           <input

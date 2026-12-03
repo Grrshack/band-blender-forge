@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { APP_NAME } from "@/lib/brand";
 import { checkLyrics } from "@/lib/lyric-check";
 import { cn } from "@/lib/utils";
+import { StudioHandoff } from "@/components/tools/StudioHandoff";
 
 export const Route = createFileRoute("/tools/lyric-checker")({
   head: () => ({
@@ -16,6 +17,10 @@ export const Route = createFileRoute("/tools/lyric-checker")({
         content:
           "Paste your lyrics to find AI clichés, words Suno tends to sing wrong, overused words and lines too long or short for their section. Free, no account, nothing uploaded.",
       },
+      { property: "og:title", content: `Free Suno Lyric Checker | ${APP_NAME}` },
+      { property: "og:description", content: "Check lyric rhythm, clichés and pronunciation, then carry your draft into Lyric Forge." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: LyricChecker,
@@ -55,6 +60,7 @@ function LyricChecker() {
     >
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="space-y-2">
+          {has ? <StudioHandoff data={{ title: "", style: "", exclude: "", lyrics: text }} label="Continue with these lyrics" /> : null}
           <Textarea
             value={text}
             onChange={(e) => setText(e.target.value)}

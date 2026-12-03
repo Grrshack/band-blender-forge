@@ -161,7 +161,8 @@ function Index() {
   // on the Suno Sheet: /studio?tab=suno&import=checker.
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
-    if (q.get("import") !== "checker") return;
+    const destination = q.get("import");
+    if (destination !== "checker" && destination !== "lyrics") return;
     let got: ReturnType<typeof readCheckerImport> = null;
     try {
       got = readCheckerImport(sessionStorage.getItem(CHECKER_IMPORT_KEY));
@@ -180,12 +181,12 @@ function Index() {
       blend: {
         ...fresh.blend,
         promptFormat: format,
-        result: { styleTag: got.style.trim(), styleFormat: format, excludeStyles: got.exclude.trim() },
+        result: got.style.trim() ? { styleTag: got.style.trim(), styleFormat: format, excludeStyles: got.exclude.trim() } : null,
       },
       lyrics: { ...fresh.lyrics, title: got.title.trim(), sections: sectionsFromText(got.lyrics) },
     });
-    setTab("suno");
-    toast.success("Your checked prompt is on the Suno Sheet as a new song.");
+    setTab(destination === "lyrics" ? "lyrics" : "suno");
+    toast.success(destination === "lyrics" ? "Your lyrics are in Lyric Forge as a new song." : "Your checked prompt is on the Suno Sheet as a new song.");
   }, []);
 
   // What a visitor typed on the landing page arrives here as ?describe= / ?artist= / ?song=.

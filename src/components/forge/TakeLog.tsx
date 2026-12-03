@@ -21,6 +21,7 @@ import {
 import { ratingDetail } from "@/lib/length-test";
 import { track } from "@/lib/stats";
 import { TakeCompare } from "./TakeCompare";
+import { alreadyLogged, sunoSongLink } from "@/lib/take-import";
 import { markStep } from "@/lib/starter-steps";
 
 /** Log each generated take with a rating, see what changed between versions, and restore any prompt. */
@@ -51,6 +52,7 @@ export function TakeLog({
   const [rating, setRating] = useState<Take["rating"]>(3);
   const [note, setNote] = useState("");
   const [link, setLink] = useState("");
+  const [generationTitle, setGenerationTitle] = useState("");
   const linkBad = link.trim() !== "" && !isSunoUrl(link);
 
   const [plan, setPlan] = useState<BudgetSettings>({ plan: "pro", resetDay: 1 });
@@ -79,29 +81,33 @@ export function TakeLog({
   const log = () => {
     if (!style.trim()) return;
     if (linkBad) return;
-    const noted = takeLabel ? `[${takeLabel} take] ${note}`.trim() : note;
+    const description = [generationTitle.trim() && `Title: ${generationTitle.trim()}`, note].filter(Boolean).join(" — ");
+    const noted = takeLabel ? `[${takeLabel} take] ${description}`.trim() : description;
     onTakes([...takes, newTake(style, exclude, rating, noted, new Date(), link)]);
     track("take_logged", ratingDetail(rating, lengthTest ?? ""));
     markStep("rate");
     setNote("");
     setLink("");
+    setGenerationTitle("");
   };
 
   // Paste a Suno link and the take logs itself with the current prompt; rate it afterwards.
   const quickLog = (raw: string) => {
-    const url = raw.trim();
-    if (!isSunoUrl(url) || !style.trim()) return false;
-    if (takes.some((t) => t.sunoUrl === url)) {
+    const url = sunoSongLink(raw);
+    if (!url || !style.trim()) return false;
+    if (alreadyLogged(url, takes)) {
       setLink("");
       toast.info("That Suno link is already in your take log.");
       return true;
     }
-    const noted = takeLabel ? `[${takeLabel} take] ${note}`.trim() : note;
+    const description = [generationTitle.trim() && `Title: ${generationTitle.trim()}`, note].filter(Boolean).join(" — ");
+    const noted = takeLabel ? `[${takeLabel} take] ${description}`.trim() : description;
     onTakes([...takes, newTake(style, exclude, rating, noted, new Date(), url)]);
     track("take_logged", ratingDetail(rating, lengthTest ?? ""));
     markStep("rate");
     setNote("");
     setLink("");
+    setGenerationTitle("");
     toast.success("Take logged from the Suno link. Rate it or mark it Keeper below.");
     return true;
   };
@@ -151,6 +157,8 @@ export function TakeLog({
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-3">
+          <Input value={generationTitle} onChange={(e) => setGenerationTitle(e.target.value)} maxLength={120}
+            aria-label="Suno generation title" placeholder="Generation title (optional)" className="h-9 min-w-0 w-full sm:w-52" />
           <div className="flex gap-0.5" role="radiogroup" aria-label="Rating">
             {([1, 2, 3, 4, 5] as const).map((n) => (
               <button
@@ -214,10 +222,12 @@ export function TakeLog({
           </p>
         ) : null}
         <p className="mt-2 text-[11px] text-muted-foreground">
-          Saves the style prompt above with your rating. The diagnosis uses your last few takes, so
+          A pasted song link logs immediately against the current style above, not a prompt fetched from Suno. A title alone uses Log this take. The diagnosis uses your last few takes, so
           it stops repeating changes that didn't help.
         </p>
       </div>
+
+      <TakeCompare />
 
       {patterns.enough && (patterns.helped.length > 0 || patterns.hurt.length > 0) ? (
         <div className="rounded-lg border border-accent/40 bg-accent/5 p-3 text-xs">
@@ -256,15 +266,22 @@ export function TakeLog({
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="flex" aria-label={`${t.rating} of 5 stars`}>
                     {[1, 2, 3, 4, 5].map((n) => (
+                      <Button key={n} variant="ghost" size="icon" className="size-6" title={`Rate ${n} stars`}
+                        aria-label={`Rate take ${n} stars`} aria-pressed={t.rating === n}
+                        onClick={() => rate(t, n as Take["rating"])}>
                       <Star
-                        key={n}
                         className={cn(
                           "size-3.5",
                           n <= t.rating ? "fill-accent text-accent" : "text-muted-foreground/40",
                         )}
                       />
+                      </Button>
                     ))}
                   </span>
+                  <Button size="sm" variant={t.rating === 5 ? "default" : "outline"} className="h-7 text-xs"
+                    onClick={() => rate(t, t.rating === 5 ? 4 : 5)} aria-pressed={t.rating === 5}>
+                    {t.rating === 5 ? "Keeper" : "Mark keeper"}
+                  </Button>
                   {best?.id === t.id ? (
                     <span className="rounded-full border border-signal-high/40 bg-signal-high/10 px-2 py-0.5 font-mono text-[10px] tracking-wider text-signal-high uppercase">
                       Best so far
