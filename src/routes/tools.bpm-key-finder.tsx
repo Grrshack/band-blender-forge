@@ -40,7 +40,14 @@ function BpmKeyFinder() {
         <SongDrop onFile={(f) => void analyze(f)} busy={busy} />
         {error ? <p className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm">{error}</p> : null}
         {analysis ? <SongMeasurements analysis={analysis} fileName={fileName} /> : null}
-        {analysis ? <StudioHandoff tab="suno" data={{ title: fileName.replace(/\.[^.]+$/, ""), style: sunoTags(analysis), exclude: "", lyrics: "" }} label="Use measured style in Studio" /> : null}
+        {analysis && sunoTags(analysis) ? (
+          <StudioHandoff tab="suno" data={{ title: fileName.replace(/\.[^.]+$/, ""), style: sunoTags(analysis), exclude: "", lyrics: "" }} label="Use measured style in Studio" />
+        ) : analysis ? (
+          <p role="status" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm">
+            We couldn't find a steady beat or a clear key in this file, so there's no style to send to the studio. Try a
+            song with a clear beat, or a longer clip.
+          </p>
+        ) : null}
         <div className="space-y-2 text-sm text-muted-foreground">
           <h2 className="font-display text-lg font-semibold text-foreground">How accurate is it?</h2>
           <p>
