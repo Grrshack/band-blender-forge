@@ -1,4 +1,5 @@
 import { lyricStyleRules } from "./rhyme";
+import { VOICE_PROFILE_MAX_CHARS, voiceRules } from "./write-like-me";
 import { SYMPTOM_PLAYBOOK } from "./symptoms";
 import {
   BRIEF_KEYS,
@@ -147,7 +148,7 @@ avoid banned crutch phrases; vary line lengths; the chorus hook must land in its
 Hook-craft rules (apply to every chorus):
 - Favour open vowel sounds (ah, oh, ay, ee) on the syllable that lands on the strongest beat — these project further and read as catchier.
 - The chorus hook phrase must repeat at least twice within the chorus itself.
-- Apply the stranger test: would a stranger who heard this twice be able to sing back the hook? If not, simplify it.${avoidNote}${tagsNote}${introNote}${lyricStyleRules(payload["rhymeStyle"], payload["voice"])}
+- Apply the stranger test: would a stranger who heard this twice be able to sing back the hook? If not, simplify it.${avoidNote}${tagsNote}${introNote}${lyricStyleRules(payload["rhymeStyle"], payload["voice"])}${voiceRules(payload["voiceProfile"])}
 If "structure" is present in the input it is a plan: produce EXACTLY those sections, in that order, with exactly that many lyric lines in each (instrumental sections get "lines":[]). Do not add or drop sections.
 Suno reads bracketed performance cues, so use them with purpose, not on every section:
 - "cue" is an optional 1-4 word delivery direction for that section, e.g. "Whispered, sparse" or "Belted, full band".
@@ -232,6 +233,20 @@ Rules:
 Return JSON exactly:
 {"name":"act name, max 40 characters","tagline":"one line, max 90 characters","genre":"short genre line, max 40 characters","story":"2-3 sentences, max 480 characters, present tense","members":[{"name":"invented name","role":"e.g. vocals, synths"}],"look":"1-2 sentences, max 320 characters","palette":["#rrggbb","#rrggbb","#rrggbb"]}`;
     }
+    case "learnVoice": {
+      const songs = Array.isArray(payload["samples"])
+        ? (payload["samples"] as unknown[]).filter((s): s is string => typeof s === "string")
+        : [];
+      return `Read these song lyrics, all written by one writer, and describe their writing voice so a later lyric writer can match it.
+Songs (each one is separated by ---):
+${songs.map((s, i) => `Song ${i + 1}:\n${s}`).join("\n---\n")}
+Describe only what holds across the songs: line length and rhythm, how often and how strictly they rhyme, vocabulary level and favourite kinds of words, imagery, point of view and tense, how sections open and close, repetition, and punctuation.
+Rules:
+- Do not quote or copy any line. Describe the habits in your own words.
+- Do not name the writer or any artist. Do not guess age, gender, background or location.
+- Keep it practical: 4 to 6 short sentences a lyric writer could follow.
+Return JSON exactly: {"profile":"one paragraph, max ${VOICE_PROFILE_MAX_CHARS} characters"}`;
+    }
     case "dossier":
       return `Build a release dossier for this finished song idea, ready for distribution and promotion.
 Input: ${p}
@@ -250,13 +265,13 @@ Return JSON exactly:
 "releaseTips":["3 concrete release-week actions"]}
 Return exactly 3 socialHooks.`;
     case "regenLine":
-      return `Rewrite ONE lyric line inside an existing song, keeping syllable count and rhythm close, keeping meaning coherent with neighbours, and avoiding clichés.${lyricStyleRules(payload["rhymeStyle"], payload["voice"])}
+      return `Rewrite ONE lyric line inside an existing song, keeping syllable count and rhythm close, keeping meaning coherent with neighbours, and avoiding clichés.${lyricStyleRules(payload["rhymeStyle"], payload["voice"])}${voiceRules(payload["voiceProfile"])}
 Input: ${p}
 Return JSON exactly: {"line":"the new line"}`;
     case "regenSection": {
       const loosen = payload["loosenRhymes"] === true ? `
 LOOSEN THE RHYMES: this section fell into the AABB/ABAB trap (almost every line ends on a clean one-syllable perfect rhyme). Keep the meaning, imagery and syllable counts close, but rewrite the line endings so at most one pair rhymes perfectly. Use slant rhymes, internal rhymes, or no rhyme; end some lines mid-thought; make it sound like someone talking, not a poem written to a meter.` : "";
-      return `Rewrite ONE section of an existing song. Keep locked lines EXACTLY as given (they are marked locked).${loosen}${lyricStyleRules(payload["rhymeStyle"], payload["voice"])}
+      return `Rewrite ONE section of an existing song. Keep locked lines EXACTLY as given (they are marked locked).${loosen}${lyricStyleRules(payload["rhymeStyle"], payload["voice"])}${voiceRules(payload["voiceProfile"])}
 Input: ${p}
 Return JSON exactly: {"tag":"[Chorus]","lines":["line","line"]}
 Return the same number of lines, in order, with locked lines unchanged.`;

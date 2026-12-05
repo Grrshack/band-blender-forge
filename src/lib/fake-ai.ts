@@ -130,6 +130,10 @@ function answer(task: string, payload: Json): Json {
           vocalLine: "breathy alto, close and upfront",
         })),
       };
+    case "learnVoice":
+      return {
+        profile: "Test answer: short plain lines, most second lines rhyme, everyday words, and each verse opens on a question.",
+      };
     case "identity":
       return {
         name: "Glass Harbor",

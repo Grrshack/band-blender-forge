@@ -49,6 +49,7 @@ const InputSchema = z.object({
     "albumPlan",
     "alternates",
     "identity",
+    "learnVoice",
   ]),
   routing: RoutingSchema.default("fast"),
   apiKey: z.string().trim().max(300).optional(),
@@ -268,7 +269,7 @@ async function callAnthropic(
  */
 type GeminiEffort = "low" | "medium" | undefined;
 const geminiEffortFor = (task: string): Exclude<GeminiEffort, undefined> =>
-  LYRIC_WRITING_TASKS.has(task) || task === "critique" ? "medium" : "low";
+  LYRIC_WRITING_TASKS.has(task) || task === "critique" || task === "learnVoice" ? "medium" : "low";
 
 async function callGemini(
   key: string,

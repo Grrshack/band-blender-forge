@@ -9,6 +9,7 @@ import { fixCliches, findCliches, type LyricBlock } from "@/lib/cliches";
 import { clicheFixPrompt, polishPrompt, prompt } from "@/lib/forge-prompts";
 import { BRIEF_KEYS, cleanBriefParts, joinBrief, type BriefKey, type BriefParts } from "@/lib/prompt-craft";
 import { cleanIdentity, findIdentityLeaks, type Lineup } from "@/lib/artist-identity";
+import { cleanVoiceProfile, leakedPhrases } from "@/lib/write-like-me";
 import type { ArtistLookup, RecordingLookup } from "@/lib/musicbrainz";
 import { KNOWN_ARTISTS } from "@/lib/prompt-checker";
 import {
@@ -342,6 +343,23 @@ async function runTask(task: string, payload: Json, deps: PipelineDeps): Promise
         }
       }
       return cleanAlbumPlan(result, names, count);
+    }
+
+    case "learnVoice": {
+      const songs = strings(payload["samples"]);
+      let result = await deps.ask(base);
+      const said = typeof result["profile"] === "string" ? result["profile"] : "";
+      // The summary must describe habits, not repeat lines. If it copied a phrase, ask once more.
+      if (leakedPhrases(said, songs).length) {
+        try {
+          result = await deps.ask(
+            `${base}\n\nYour answer quoted lines from the songs. Describe the habits again in your own words, and do not repeat any phrase from the songs. Return the same JSON.`,
+          );
+        } catch {
+          /* keep the first answer; the browser trims it to the saved length */
+        }
+      }
+      return { profile: cleanVoiceProfile(result["profile"]) };
     }
 
     case "identity": {
