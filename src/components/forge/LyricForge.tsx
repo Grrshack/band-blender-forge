@@ -35,6 +35,14 @@ import {
   mergeWordCounts,
 } from "@/lib/cliches";
 import { findBannedWords, parseBannedWords } from "@/lib/banned-words";
+import {
+  VOICE_MAX_SAMPLES,
+  VOICE_MIN_SAMPLES,
+  VOICE_PROFILE_MAX_CHARS,
+  checkSamples,
+  cleanVoiceProfile,
+  splitSamples,
+} from "@/lib/write-like-me";
 import { findPronunciationRisks } from "@/lib/pronunciation";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { SINGER_TAGS, composeSunoLyrics, leadVocalTag, type Singer, vocalString } from "@/lib/suno";
@@ -159,6 +167,10 @@ export function LyricForge({
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [justCopied, setJustCopied] = useState(false);
+  // Sample songs for "Write like me". They stay in this box only; the saved song keeps the summary.
+  const [voiceSamples, setVoiceSamples] = useState("");
+  const [learning, setLearning] = useState(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
 
   const {
     theme,
@@ -188,12 +200,40 @@ export function LyricForge({
     ...(rhymeStyle !== "classic" ? { rhymeStyle } : {}),
     ...(voice !== "polished" ? { voice } : {}),
   };
+  const myVoice = value.writeLikeMe;
+  const voiceOn = Boolean(myVoice?.on && myVoice.profile.trim());
+  const voiceOpts = voiceOn ? { voiceProfile: myVoice!.profile } : {};
+  const voiceCheck = checkSamples(splitSamples(voiceSamples));
   const banned = parseBannedWords(bannedWords);
   const bannedHits = sections.reduce(
     (n, s) => n + s.lines.filter((l) => findBannedWords(l.text, banned).length).length,
     0,
   );
   const set = (patch: Partial<LyricSlice>) => onChange({ ...value, ...patch });
+
+  // Reads the sample songs once and keeps only the summary. The samples are cleared on success.
+  const learnStyle = async () => {
+    const songs = splitSamples(voiceSamples);
+    const check = checkSamples(songs);
+    if (!check.ok) {
+      setVoiceError(check.message);
+      return;
+    }
+    setVoiceError(null);
+    setLearning(true);
+    try {
+      const res = await forge({ data: { task: "learnVoice", routing, apiKey, payload: { samples: songs } } });
+      const out = JSON.parse(res.json) as { profile?: unknown };
+      const profile = cleanVoiceProfile(out.profile);
+      if (!profile) throw new Error("No style came back. Try again.");
+      set({ writeLikeMe: { profile, on: true } });
+      setVoiceSamples("");
+    } catch (e) {
+      setVoiceError(e instanceof Error ? e.message : "Couldn't learn your style.");
+    } finally {
+      setLearning(false);
+    }
+  };
 
   const hasBlend = Boolean(blend?.styleTag);
   const styleContext = {
@@ -221,6 +261,7 @@ export function LyricForge({
             style: styleContext,
             bannedWords: banned,
             ...styleOpts,
+            ...voiceOpts,
             ...(value.structure ? { structure: value.structure } : {}),
             ...(tagsOnly ? { tagsOnly: true } : {}),
             ...(value.instrumentalIntro ? { instrumentalIntro: true } : {}),
@@ -363,6 +404,7 @@ export function LyricForge({
             lineToRewrite: line.text,
             bannedWords: banned,
             ...styleOpts,
+            ...voiceOpts,
             sectionLines: section.lines.map((l) => l.text),
           },
         },
@@ -395,6 +437,7 @@ export function LyricForge({
             cue: section.cue ?? "",
             bannedWords: banned,
             ...styleOpts,
+            ...voiceOpts,
             ...(opts.loosenRhymes ? { loosenRhymes: true } : {}),
             lines: section.lines.map((l) => ({ text: l.text, locked: l.locked })),
             otherSections: sections
@@ -495,6 +538,7 @@ export function LyricForge({
                     banned.length ? `${banned.length} banned word${banned.length === 1 ? "" : "s"}` : "Banned words",
                     hasBlend ? "style linked" : manualStyle.trim() ? "style pasted" : "style",
                     value.structure ? "length plan on" : "length plan",
+                    myVoice ? (voiceOn ? "my style on" : "my style off") : "my style",
                     tagsOnly ? "structure only ON" : "structure only",
                   ].join(" · ")}
                 </span>
@@ -523,6 +567,71 @@ export function LyricForge({
               <p className="mt-1.5 text-[11px] text-muted-foreground">
                 Comma-separated. The AI won't use these, and any line that does gets a BAN flag.
               </p>
+            </div>
+
+            <div className="space-y-3 rounded-lg border border-border bg-card/50 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[10px] tracking-[0.2em] text-muted-foreground uppercase">Write like me</span>
+                {myVoice ? (
+                  <Switch
+                    checked={voiceOn}
+                    onCheckedChange={(on) => set({ writeLikeMe: { ...myVoice, on } })}
+                    aria-label="Write in my style"
+                  />
+                ) : null}
+              </div>
+              {myVoice ? (
+                <>
+                  <Textarea
+                    value={myVoice.profile}
+                    onChange={(e) =>
+                      set({ writeLikeMe: { ...myVoice, profile: e.target.value.slice(0, VOICE_PROFILE_MAX_CHARS) } })
+                    }
+                    rows={4}
+                    aria-label="Your writing style"
+                    className="resize-y border-border bg-card/60 text-sm focus-visible:ring-primary"
+                  />
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[11px] text-muted-foreground">
+                      {voiceOn ? "New lyrics follow this style." : "Saved, but off."} Your sample songs were not kept.
+                    </p>
+                    <Button variant="ghost" size="sm" onClick={() => set({ writeLikeMe: undefined })}>
+                      Forget my style
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="text-[11px] text-muted-foreground">
+                    Paste {VOICE_MIN_SAMPLES} to {VOICE_MAX_SAMPLES} of your own songs, separated by a line of ---. The app
+                    reads them once and keeps only a short summary of your style.
+                  </p>
+                  <Textarea
+                    value={voiceSamples}
+                    onChange={(e) => {
+                      setVoiceSamples(e.target.value);
+                      setVoiceError(null);
+                    }}
+                    rows={6}
+                    placeholder={"Lines of your first song\n---\nLines of your second song"}
+                    aria-label="Your sample songs"
+                    className="resize-y border-border bg-card/60 font-mono text-xs focus-visible:ring-primary"
+                  />
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] text-muted-foreground">
+                      {voiceSamples.trim()
+                        ? voiceCheck.ok
+                          ? `${voiceCheck.count} songs ready`
+                          : voiceCheck.message
+                        : "No songs yet"}
+                    </span>
+                    <Button size="sm" onClick={() => void learnStyle()} disabled={learning || !voiceCheck.ok}>
+                      {learning ? "Reading your songs…" : "Learn my style"}
+                    </Button>
+                  </div>
+                  {voiceError ? <p className="text-xs text-destructive">{voiceError}</p> : null}
+                </>
+              )}
             </div>
 
             {hasBlend ? (

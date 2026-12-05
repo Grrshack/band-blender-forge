@@ -167,6 +167,11 @@ export type LyricSlice = {
   rhymeStyle?: RhymeStyle | undefined;
   /** How polished or raw the writing sounds. Missing = "polished". */
   voice?: LyricVoice | undefined;
+  /**
+   * "Write like me": a short summary of the writer's habits, learned from their sample songs.
+   * The samples themselves are never saved. `on` says whether new lyrics follow it.
+   */
+  writeLikeMe?: { profile: string; on: boolean } | undefined;
   /** Show the A/B/C rhyme letters beside each line. */
   showRhymes?: boolean | undefined;
 };
