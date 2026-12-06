@@ -1,5 +1,6 @@
 import { lyricStyleRules } from "./rhyme";
 import { VOICE_PROFILE_MAX_CHARS, voiceRules } from "./write-like-me";
+import { moodRules } from "./lyric-mood";
 import { SYMPTOM_PLAYBOOK } from "./symptoms";
 import {
   BRIEF_KEYS,
@@ -33,7 +34,7 @@ into any style, genre, vocal or exclude field. Describe the sound instead: genre
 vocal timbre and delivery, production traits. Only a "reconciliation" explanation may name artists.
 Always reply with ONLY raw JSON. No markdown fences, no commentary.`;
 
-const LYRIC_TASKS = new Set(["lyrics", "regenLine", "regenSection"]);
+const LYRIC_TASKS = new Set(["lyrics", "regenLine", "regenSection", "nextLine"]);
 
 export function prompt(task: string, payload: Record<string, unknown>): string {
   const body = promptBody(task, payload);
@@ -148,7 +149,7 @@ avoid banned crutch phrases; vary line lengths; the chorus hook must land in its
 Hook-craft rules (apply to every chorus):
 - Favour open vowel sounds (ah, oh, ay, ee) on the syllable that lands on the strongest beat — these project further and read as catchier.
 - The chorus hook phrase must repeat at least twice within the chorus itself.
-- Apply the stranger test: would a stranger who heard this twice be able to sing back the hook? If not, simplify it.${avoidNote}${tagsNote}${introNote}${lyricStyleRules(payload["rhymeStyle"], payload["voice"])}${voiceRules(payload["voiceProfile"])}
+- Apply the stranger test: would a stranger who heard this twice be able to sing back the hook? If not, simplify it.${avoidNote}${tagsNote}${introNote}${lyricStyleRules(payload["rhymeStyle"], payload["voice"])}${voiceRules(payload["voiceProfile"])}${moodRules(payload["mood"])}
 If "structure" is present in the input it is a plan: produce EXACTLY those sections, in that order, with exactly that many lyric lines in each (instrumental sections get "lines":[]). Do not add or drop sections.
 Suno reads bracketed performance cues, so use them with purpose, not on every section:
 - "cue" is an optional 1-4 word delivery direction for that section, e.g. "Whispered, sparse" or "Belted, full band".
@@ -232,6 +233,22 @@ Rules:
 - "palette" is 3 hex colours that fit the look; the first should be dark.
 Return JSON exactly:
 {"name":"act name, max 40 characters","tagline":"one line, max 90 characters","genre":"short genre line, max 40 characters","story":"2-3 sentences, max 480 characters, present tense","members":[{"name":"invented name","role":"e.g. vocals, synths"}],"look":"1-2 sentences, max 320 characters","palette":["#rrggbb","#rrggbb","#rrggbb"]}`;
+    }
+    case "nextLine": {
+      const lines = Array.isArray(payload["sectionLines"])
+        ? (payload["sectionLines"] as unknown[]).filter((s): s is string => typeof s === "string" && s.trim() !== "")
+        : [];
+      const subject = typeof payload["theme"] === "string" && payload["theme"].trim() ? `Song subject: ${payload["theme"].trim()}` : "";
+      return `Suggest the next lyric line for one section of a song. Write 3 different options that fit the rhythm, rhyme pattern and meaning of the lines already written.
+Section: ${typeof payload["sectionTag"] === "string" ? payload["sectionTag"] : "[Verse]"}
+Lines so far:
+${lines.join("\n")}
+${subject}${moodRules(payload["mood"])}${lyricStyleRules(payload["rhymeStyle"], payload["voice"])}${voiceRules(payload["voiceProfile"])}
+Rules:
+- Each option is one line. No numbering, no quotes, no stage directions.
+- Each option continues the same thought, and the three differ in image or angle.
+- Do not repeat a line already written.
+Return JSON exactly: {"lines":["option 1","option 2","option 3"]}`;
     }
     case "learnVoice": {
       const songs = Array.isArray(payload["samples"])

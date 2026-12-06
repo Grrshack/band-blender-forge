@@ -10,6 +10,7 @@ import { clicheFixPrompt, polishPrompt, prompt } from "@/lib/forge-prompts";
 import { BRIEF_KEYS, cleanBriefParts, joinBrief, type BriefKey, type BriefParts } from "@/lib/prompt-craft";
 import { cleanIdentity, findIdentityLeaks, type Lineup } from "@/lib/artist-identity";
 import { cleanVoiceProfile, leakedPhrases } from "@/lib/write-like-me";
+import { cleanNextLines } from "@/lib/lyric-mood";
 import type { ArtistLookup, RecordingLookup } from "@/lib/musicbrainz";
 import { KNOWN_ARTISTS } from "@/lib/prompt-checker";
 import {
@@ -343,6 +344,10 @@ async function runTask(task: string, payload: Json, deps: PipelineDeps): Promise
         }
       }
       return cleanAlbumPlan(result, names, count);
+    }
+
+    case "nextLine": {
+      return { lines: cleanNextLines(await deps.ask(base)) };
     }
 
     case "learnVoice": {

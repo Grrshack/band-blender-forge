@@ -50,6 +50,7 @@ const InputSchema = z.object({
     "alternates",
     "identity",
     "learnVoice",
+    "nextLine",
   ]),
   routing: RoutingSchema.default("fast"),
   apiKey: z.string().trim().max(300).optional(),
@@ -73,7 +74,7 @@ const ANTHROPIC_MODELS: Record<Routing, string> = {
 const ANTHROPIC_BEST_MODEL = "claude-opus-5-5";
 
 /** Tasks that write lyric lines, where "Best lyrics" applies. */
-const LYRIC_WRITING_TASKS = new Set(["lyrics", "regenLine", "regenSection"]);
+const LYRIC_WRITING_TASKS = new Set(["lyrics", "regenLine", "regenSection", "nextLine"]);
 
 const GATEWAY_MODELS: Record<Routing, string> = {
   fast: "google/gemini-3.8-flash",
