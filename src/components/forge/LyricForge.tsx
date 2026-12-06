@@ -35,6 +35,7 @@ import {
   mergeWordCounts,
 } from "@/lib/cliches";
 import { findBannedWords, parseBannedWords } from "@/lib/banned-words";
+import { MOODS, surpriseMe } from "@/lib/lyric-mood";
 import {
   VOICE_MAX_SAMPLES,
   VOICE_MIN_SAMPLES,
@@ -171,6 +172,9 @@ export function LyricForge({
   const [voiceSamples, setVoiceSamples] = useState("");
   const [learning, setLearning] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
+  // "Suggest next line": the section being helped, its options, and whether a request is running.
+  const [nextFor, setNextFor] = useState<{ si: number; options: string[]; error?: string } | null>(null);
+  const [nextBusy, setNextBusy] = useState<number | null>(null);
 
   const {
     theme,
@@ -204,6 +208,7 @@ export function LyricForge({
   const voiceOn = Boolean(myVoice?.on && myVoice.profile.trim());
   const voiceOpts = voiceOn ? { voiceProfile: myVoice!.profile } : {};
   const voiceCheck = checkSamples(splitSamples(voiceSamples));
+  const moodOpts = value.mood ? { mood: value.mood } : {};
   const banned = parseBannedWords(bannedWords);
   const bannedHits = sections.reduce(
     (n, s) => n + s.lines.filter((l) => findBannedWords(l.text, banned).length).length,
@@ -244,8 +249,10 @@ export function LyricForge({
     vocalPrompt: vocalString(blend?.vocalPrompt),
   };
 
-  const generate = async () => {
+  // `draft` lets "Surprise me" generate with the values it just picked, before the props catch up.
+  const generate = async (draft?: { theme: string; hook: string; mood?: string | undefined }) => {
     // Theme is optional — model will choose a direction if left blank.
+    const d = draft ?? { theme, hook, mood: value.mood };
     setError(null);
     setLoading(true);
     try {
@@ -255,13 +262,14 @@ export function LyricForge({
           routing,
           apiKey,
           payload: {
-            theme,
-            hookIdea: hook,
+            theme: d.theme,
+            hookIdea: d.hook,
             notes,
             style: styleContext,
             bannedWords: banned,
             ...styleOpts,
             ...voiceOpts,
+            ...(d.mood ? { mood: d.mood } : {}),
             ...(value.structure ? { structure: value.structure } : {}),
             ...(tagsOnly ? { tagsOnly: true } : {}),
             ...(value.instrumentalIntro ? { instrumentalIntro: true } : {}),
@@ -405,6 +413,7 @@ export function LyricForge({
             bannedWords: banned,
             ...styleOpts,
             ...voiceOpts,
+            ...moodOpts,
             sectionLines: section.lines.map((l) => l.text),
           },
         },
@@ -438,6 +447,7 @@ export function LyricForge({
             bannedWords: banned,
             ...styleOpts,
             ...voiceOpts,
+            ...moodOpts,
             ...(opts.loosenRhymes ? { loosenRhymes: true } : {}),
             lines: section.lines.map((l) => ({ text: l.text, locked: l.locked })),
             otherSections: sections
@@ -470,12 +480,87 @@ export function LyricForge({
     }
   };
 
+  // Fills only the blanks, then forges. Anything the writer already typed or picked is kept.
+  const surprise = () => {
+    const pick = surpriseMe();
+    const draft = {
+      theme: theme.trim() ? theme : pick.theme,
+      hook: hook.trim() ? hook : pick.hook,
+      mood: value.mood ?? pick.mood,
+    };
+    set({ theme: draft.theme, hook: draft.hook, mood: draft.mood });
+    void generate(draft);
+  };
+
+  // Asks for three next-line options for one section. Picking one adds it as the section's last line.
+  const suggestNext = async (si: number) => {
+    const section = sections[si];
+    if (!section) return;
+    setNextBusy(si);
+    setNextFor(null);
+    try {
+      const res = await forge({
+        data: {
+          task: "nextLine",
+          routing,
+          apiKey,
+          payload: {
+            sectionTag: section.tag,
+            sectionLines: section.lines.map((l) => l.text),
+            theme,
+            ...moodOpts,
+            ...styleOpts,
+            ...voiceOpts,
+          },
+        },
+      });
+      const out = JSON.parse(res.json) as { lines?: unknown };
+      const options = Array.isArray(out.lines) ? out.lines.filter((x): x is string => typeof x === "string") : [];
+      setNextFor(
+        options.length ? { si, options } : { si, options: [], error: "No suggestions came back. Try again." },
+      );
+    } catch (e) {
+      setNextFor({ si, options: [], error: e instanceof Error ? e.message : "Couldn't suggest a line." });
+    } finally {
+      setNextBusy(null);
+    }
+  };
+  const pickNext = (si: number, text: string) => {
+    patchSections((prev) => prev.map((s, i) => (i === si ? { ...s, lines: [...s.lines, { text, locked: false }] } : s)));
+    setNextFor(null);
+  };
+
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
       <div className="min-w-0 space-y-5">
       <Panel title="Lyric Brief" subtitle="Hook-first writing. No AI clichés.">
         {error ? <ErrorNote message={error} onRetry={() => void generate()} /> : null}
         <div className="space-y-4">
+          <div>
+            <span className="mb-2 block font-mono text-[10px] tracking-[0.2em] text-muted-foreground uppercase">
+              Mood{" "}
+              <span className="normal-case text-muted-foreground/60">(optional — pick one, or tap again to clear)</span>
+            </span>
+            <div className="mb-4 flex flex-wrap gap-1.5">
+              {MOODS.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  aria-pressed={value.mood === m.id}
+                  title={m.note}
+                  onClick={() => set({ mood: value.mood === m.id ? undefined : m.id })}
+                  className={cn(
+                    "rounded-full border px-2.5 py-1 text-xs transition-colors",
+                    value.mood === m.id
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "border-border text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <div>
             <span className="mb-2 block font-mono text-[10px] tracking-[0.2em] text-muted-foreground uppercase">
               Song subject{" "}
@@ -728,6 +813,16 @@ export function LyricForge({
                 ? "Build Structure"
                 : "Forge Lyrics"}
           </Button>
+          {!tagsOnly ? (
+            <Button
+              variant="outline"
+              onClick={() => surprise()}
+              disabled={loading}
+              className="h-10 w-full gap-2"
+            >
+              Surprise me
+            </Button>
+          ) : null}
         </div>
       </Panel>
       </div>
@@ -1024,6 +1119,43 @@ export function LyricForge({
                     </li>
                   ))}
                 </ul>
+                <div className="border-t border-border/60 px-3 py-2">
+                  {nextFor?.si === si && nextFor.options.length ? (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {nextFor.options.map((opt, oi) => (
+                        <button
+                          key={`${oi}-${opt}`}
+                          type="button"
+                          onClick={() => pickNext(si, opt)}
+                          className="rounded-md border border-border bg-card/60 px-2.5 py-1 text-left text-xs text-foreground transition-colors hover:border-primary"
+                        >
+                          {opt}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => setNextFor(null)}
+                        className="text-xs text-muted-foreground hover:text-foreground"
+                      >
+                        Close
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void suggestNext(si)}
+                        disabled={nextBusy !== null || loading}
+                        className="text-xs text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
+                      >
+                        {nextBusy === si ? "Thinking of lines…" : "Suggest next line"}
+                      </button>
+                      {nextFor?.si === si && nextFor.error ? (
+                        <span className="text-xs text-destructive">{nextFor.error}</span>
+                      ) : null}
+                    </div>
+                  )}
+                </div>
               </div>
             ))}
             {twoSingers || switches > 6 ? (

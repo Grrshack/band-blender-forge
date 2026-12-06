@@ -172,6 +172,8 @@ export type LyricSlice = {
    * The samples themselves are never saved. `on` says whether new lyrics follow it.
    */
   writeLikeMe?: { profile: string; on: boolean } | undefined;
+  /** Mood picked for the song (an id from src/lib/lyric-mood.ts). Missing = no mood. */
+  mood?: string | undefined;
   /** Show the A/B/C rhyme letters beside each line. */
   showRhymes?: boolean | undefined;
 };
