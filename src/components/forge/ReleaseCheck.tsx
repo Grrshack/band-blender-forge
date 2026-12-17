@@ -58,12 +58,12 @@ export function ReleaseCheck({
     <div className="space-y-5">
       <Panel
         title="Release Check"
-        subtitle="Band Blender doesn't upload your song anywhere. This gets it ready for your distributor: honest AI answers, and the problems that get releases pulled."
+        subtitle="Band Blender doesn't upload your song anywhere. Get your AI answers and the song checks ready, then check your distributor's current rules yourself before you upload."
       >
         <h3 className="mb-1 text-sm font-semibold">1. How much AI went into it?</h3>
         <p className="mb-3 text-xs text-muted-foreground">
-          Distributors and stores now ask. Spotify says it doesn&apos;t down-rank AI-assisted music; under-declaring is what
-          gets releases corrected or pulled.
+          Many distributors ask this. Answer honestly and match your answers to their form. Band Blender doesn&apos;t know
+          their current questions.
         </p>
         <div className="space-y-3">
           {DISCLOSURE_QUESTIONS.map((q) => (
@@ -96,7 +96,7 @@ export function ReleaseCheck({
 
         {answers.length ? (
           <div className="mt-4 space-y-2 rounded-lg border border-primary/30 bg-primary/5 p-3">
-            <p className="text-sm font-medium">What to answer</p>
+            <p className="text-sm font-medium">Your AI answers</p>
             {answers.map((a) => (
               <div key={a.where} className="flex items-start gap-2 text-sm">
                 <span className="min-w-0 flex-1">
@@ -106,11 +106,12 @@ export function ReleaseCheck({
               </div>
             ))}
             <p className="text-xs text-muted-foreground">
-              Each distributor words its questions differently. Pick the closest option, and when unsure, the one with more AI.
+              Distributors word their questions differently. Pick the closest option, and when unsure, the one with more AI.
+              Check your distributor&apos;s current AI questions before you upload.
             </p>
           </div>
         ) : (
-          <p className="mt-3 text-xs text-muted-foreground">Answer all four to see what to put in your distributor&apos;s form.</p>
+          <p className="mt-3 text-xs text-muted-foreground">Answer all four to get your AI answers to copy into your distributor&apos;s form.</p>
         )}
       </Panel>
 
