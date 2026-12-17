@@ -24,12 +24,12 @@ test("Lyric Feedback critiques lyrics", async ({ page }) => {
   await expect(page.getByText(/Test answer: a clear hook/).first()).toBeVisible();
 });
 
-test("Release Check gives distributor answers once all four are answered", async ({ page }) => {
+test("Release Check gives plain AI answers once all four are answered", async ({ page }) => {
   await openTool(page, "releasecheck");
   const questions = page.locator('main [role="radiogroup"]');
   await expect(questions).toHaveCount(4);
   for (let i = 0; i < 4; i++) await questions.nth(i).getByRole("radio", { name: "AI-assisted" }).click();
-  await expect(page.getByText("DistroKid AI credits").first()).toBeVisible();
+  await expect(page.getByText("Your AI answers").first()).toBeVisible();
   // Nothing to check yet shows as neutral, not as a green pass.
   await expect(page.getByText(/Nothing to check/).first()).toBeVisible();
   // Reasons open on tap.
