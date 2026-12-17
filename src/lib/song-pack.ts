@@ -143,7 +143,7 @@ export function songPackFiles(name: string, state: ForgeState): Array<[string, s
     add(
       "release/ai-disclosure.txt",
       answers.map((a) => `${a.where}\n${a.answer}`).join("\n\n"),
-      "what to answer about AI on each distributor",
+      "your AI answers; match them to your distributor's current questions",
     );
   if (state.takes.length) add("notes/take-log.md", takeLog(state), "your takes, ratings and notes");
   add("brief.md", exportBrief(name, state), "the full brief (same as Copy brief)");

@@ -105,7 +105,7 @@ describe("song pack", () => {
     expect(files.get("suno/lyrics.txt")!.length).toBeLessThanOrEqual(5001);
     expect(files.get("lyrics/lyrics.lrc")).toContain("first line");
     expect(files.get("lyrics/timeline.txt")).toContain("92 BPM");
-    expect(files.get("release/ai-disclosure.txt")).toContain("DistroKid");
+    expect(files.get("release/ai-disclosure.txt")).toContain("Your AI answers");
     expect(files.get("brief.md")).toContain("# Neon Rain");
     const readme = files.get("README.txt")!;
     for (const path of files.keys()) if (path !== "README.txt") expect(readme).toContain(path);

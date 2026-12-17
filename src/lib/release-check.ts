@@ -1,8 +1,8 @@
 /**
- * Pre-release checks for a Suno song. Band Blender doesn't distribute anything; this helps
- * people answer their distributor's questions honestly and catch what gets releases pulled.
- * Rules summarised from distributor and platform guidance as of October 2026; they change,
- * so the UI links people to check current terms.
+ * Pre-release checks for a Suno song. Band Blender doesn't distribute anything, and it doesn't
+ * track distributor or platform rules: those change, and the person checks them on the
+ * distributor's own site before uploading. This file only gives honest AI answers and the
+ * checks that come from this song.
  */
 import type { AiLevel, ForgeState } from "@/components/forge/types";
 import { latestLyricCheck } from "@/lib/song-status";
@@ -33,34 +33,21 @@ export function suggestDisclosure(state: ForgeState): Partial<Record<DisclosureP
   };
 }
 
-const any = (l: AiLevel | undefined) => Boolean(l && l !== "none");
+const PLAIN: Record<AiLevel, string> = { none: "no AI", assisted: "AI-assisted", mostly: "mostly AI", all: "all AI" };
 
-/** Plain answers to the questions distributors and stores ask, from the four levels. */
+/**
+ * The person's four answers in plain words, to match against their distributor's questions.
+ * Distributors word and file these differently, so the app doesn't map them to any one form.
+ */
 export function disclosureAnswers(d: Partial<Record<DisclosurePart, AiLevel>>): Array<{ where: string; answer: string }> {
-  if (!d.lyrics || !d.music || !d.vocals || !d.artwork) return [];
-  const audioAll = d.music === "all" && d.vocals === "all";
-  const audioAny = any(d.music) || any(d.vocals);
-  const name = (l: AiLevel) => AI_LEVELS.find((x) => x.value === l)!.label.toLowerCase();
+  const { lyrics, music, vocals, artwork } = d;
+  if (!lyrics || !music || !vocals || !artwork) return [];
+  // An unknown level (an old or hand-edited save) gives no answers rather than wrong ones.
+  if (![lyrics, music, vocals, artwork].every((l) => l in PLAIN)) return [];
   return [
     {
-      where: "DistroKid AI credits",
-      answer: [
-        any(d.lyrics) ? "AI contributed to the lyrics" : "No AI in the lyrics",
-        any(d.music) ? "AI contributed to the music" : "No AI in the music",
-        audioAll ? "AI generated all of the audio" : audioAny ? "AI generated part of the audio" : "No AI-generated audio",
-      ].join("; "),
-    },
-    {
-      where: "Apple Music transparency tags",
-      answer: [
-        `Track audio: ${audioAll ? "AI-generated" : audioAny ? "partly AI-generated" : "no AI"}`,
-        `Composition: ${any(d.lyrics) || any(d.music) ? "AI involved" : "no AI"}`,
-        `Artwork: ${any(d.artwork) ? "AI involved" : "no AI"}`,
-      ].join("; "),
-    },
-    {
-      where: "Other distributors",
-      answer: `Lyrics ${name(d.lyrics)}, music ${name(d.music)}, vocals ${name(d.vocals)}, artwork ${name(d.artwork)}. Use the closest option they offer, and when unsure, pick the one with more AI.`,
+      where: "Your AI answers",
+      answer: `Lyrics: ${PLAIN[lyrics]}. Music: ${PLAIN[music]}. Vocals: ${PLAIN[vocals]}. Artwork: ${PLAIN[artwork]}.`,
     },
   ];
 }
@@ -129,26 +116,26 @@ export const MANUAL_CHECKS: Array<{ id: string; label: string; detail: string }>
   {
     id: "plan",
     label: "I made the song on a paid Suno plan",
-    detail: "Songs made on the free plan are for non-commercial use, and subscribing later doesn't change that for songs already made.",
+    detail: "Suno's terms tie commercial use to a paid plan. Check Suno's current terms for your plan before you release.",
   },
   {
     id: "downloaded",
     label: "I downloaded it from Suno myself",
-    detail: "Suno only allows commercial use of songs downloaded through its own download button; recording or ripping isn't allowed.",
+    detail: "Suno's terms tie commercial use to downloads made through Suno. Check its current terms before you upload.",
   },
   {
     id: "voice",
     label: "No real person's voice is imitated without written consent",
-    detail: "Sound-alikes of real singers get removed everywhere.",
+    detail: "Sound-alikes of real singers can get a song taken down.",
   },
   {
     id: "distributor",
-    label: "My distributor accepts AI music",
-    detail: "As of Oct 2026: DistroKid, UnitedMasters and Amuse accept it with conditions; CD Baby doesn't accept AI-generated recordings; Deezer tags AI tracks and leaves them out of recommendations.",
+    label: "I've checked my distributor's current AI policy myself",
+    detail: "Band Blender doesn't track distributor rules, and they change. Read the AI questions and policy on your distributor's own site before you upload.",
   },
   {
     id: "no-spam",
     label: "I'm not uploading lots of near-identical tracks",
-    detail: "Mass uploads and duplicate titles trigger spam filters on Spotify and distributors.",
+    detail: "Spotify says its spam filter looks for mass uploads and duplicate tracks.",
   },
 ];
