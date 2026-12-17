@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { emptyState, type ForgeState } from "@/components/forge/types";
-import { artistNameHits, autoChecks, disclosureAnswers, suggestDisclosure } from "@/lib/release-check";
+import { MANUAL_CHECKS, artistNameHits, autoChecks, disclosureAnswers, suggestDisclosure } from "@/lib/release-check";
 import { latestLyricCheck, nextStep, readinessPct, songSteps } from "@/lib/song-status";
 import { attachCheck, newTake } from "@/lib/takes";
 
@@ -53,11 +53,18 @@ describe("release check", () => {
     expect(suggestDisclosure(song())).toEqual({ lyrics: "mostly", music: "all", vocals: "all" });
   });
 
-  it("turns the four answers into distributor wording", () => {
+  it("states the four answers in plain words, without mapping them to a distributor", () => {
     const a = disclosureAnswers({ lyrics: "none", music: "all", vocals: "all", artwork: "assisted" });
-    expect(a[0]!.answer).toBe("No AI in the lyrics; AI contributed to the music; AI generated all of the audio");
-    expect(a[1]!.answer).toMatch(/Artwork: AI involved/);
+    expect(a).toHaveLength(1);
+    expect(a[0]!.where).toBe("Your AI answers");
+    expect(a[0]!.answer).toBe("Lyrics: no AI. Music: all AI. Vocals: all AI. Artwork: AI-assisted.");
     expect(disclosureAnswers({ music: "all" })).toEqual([]);
+  });
+
+  it("no longer states distributor acceptance as fact", () => {
+    const check = MANUAL_CHECKS.find((m) => m.id === "distributor")!;
+    expect(check.label).toMatch(/checked my distributor/);
+    expect(check.detail).not.toMatch(/accept|Amuse|UnitedMasters|CD Baby/);
   });
 
   it("catches real artist names in the lyrics", () => {
