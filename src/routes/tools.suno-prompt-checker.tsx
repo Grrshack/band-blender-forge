@@ -329,6 +329,10 @@ function PromptChecker() {
             It starts at 100. Each red item costs 25, each amber one 8, each tip 3. A red item means Suno will refuse or cut part of the
             prompt; amber ones tend to give you a different song from the one you described.
           </p>
+          <p className="mt-2">
+            The score measures how closely Suno is likely to follow the prompt as written. It doesn&apos;t judge how good the song
+            will sound or whether it will do well.
+          </p>
         </div>
       </section>
     </ToolLayout>

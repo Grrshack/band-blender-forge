@@ -126,7 +126,9 @@ function Landing() {
           <h1 className="display">
             Describe the sound. <span>Get a Suno prompt that works.</span>
           </h1>
-          <p className="lede">Free, built for Suno v6, checked for problems before you generate.</p>
+          <p className="lede">
+            Free, built for Suno v6, checked for problems before you generate. Fix your lyrics before you spend Suno credits on a song.
+          </p>
 
           <div className="split">
             <form className="card" aria-label="Build a style prompt" onSubmit={submit} noValidate>
