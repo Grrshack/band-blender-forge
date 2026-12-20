@@ -35,7 +35,7 @@ export function normalizePromptFormat(v: unknown): PromptFormat {
 /** The "styleTag" field description for the blend and song prompts. */
 export function styleFieldSpec(format: PromptFormat, max: number): string {
   if (format === "brief") {
-    return `a Studio Brief for Suno's style box: 3-6 short plain sentences, max ${max} characters, covering in this order — Sound (the era if there is one, then genre and mood, genre in the first five words), Pulse (one BPM number plus the feel), Players (two to four instruments, each with what it is doing), Voice (who sings, the delivery, and where the voice sits: close and upfront, or set back), Arc (a short phrase: how the chorus lifts from the verses), Finish (the room and mix). Concrete production words only; no negatives (those go in excludeStyles).`;
+    return `a Studio Brief for Suno's style box: 4-6 plain sentences, each concrete, max ${max} characters, covering in this order — Sound (the era if there is one, then genre and mood, genre in the first five words), Pulse (one BPM number, the groove and the feel), Players (two to four instruments, each with its role and sound), Voice (who sings, the delivery and tone, where the voice sits: close and upfront, or set back; for two singers, name both and where each comes in), Arc (what the verses hold back, what the chorus adds, what changes at the bridge; the shape, not section tags), Finish (the room, width and mix character). Concrete production words only; no negatives (those go in excludeStyles).`;
   }
   return `a single comma-separated Suno style prompt line, ordered: genre, subgenre, tempo/bpm, instrumentation, vocal type, production, mood. Front-load genre and mood. Max ${max} characters.`;
 }
@@ -43,7 +43,7 @@ export function styleFieldSpec(format: PromptFormat, max: number): string {
 /** One-line rule for tasks that rewrite an existing style (refine, variants, fix, reimagine). */
 export function styleRule(format: PromptFormat, max: number): string {
   return format === "brief"
-    ? `Write the style as a Studio Brief: 3-6 short plain sentences, genre and mood in the first five words, then tempo and feel, instruments with what they do, the voice and where it sits, how the sections build, and the mix. Max ${max} characters.`
+    ? `Write the style as a Studio Brief: 4-6 plain sentences, each concrete, genre and mood in the first five words, then tempo and feel, instruments with their roles and sounds, the voice and where it sits (two singers: name both and when each comes in), how the song builds, and the mix. Max ${max} characters.`
     : `Write the style as one comma-separated line, genre and mood first, max ${max} characters.`;
 }
 
@@ -304,12 +304,12 @@ export const BRIEF_KEYS = BRIEF_PARTS.map((b) => b.key) as BriefKey[];
 
 /** What each part should say, for the AI. One sentence each, never naming the part. */
 export const BRIEF_PART_SPECS: Record<BriefKey, string> = {
-  sound: "one short sentence: the era if there is one, then genre and mood, genre within the first five words (e.g. 'Late-90s trip-hop, hazy and nocturnal')",
-  pulse: "one sentence: one BPM number and how the groove feels",
-  players: "one or two sentences: two to four instruments, each with what it is doing",
-  voice: "one sentence: who sings, how, and where the voice sits (close and upfront, or set back)",
-  arc: "a short phrase: how the chorus lifts from the verses (e.g. 'sparse verses, full-band chorus')",
-  finish: "one sentence: the room and the mix",
+  sound: "one sentence: the era if there is one, then genre and mood, genre within the first five words (e.g. 'Late-90s trip-hop, hazy and nocturnal')",
+  pulse: "one sentence: one BPM number, the groove (straight, swung, half-time) and the drum and bass feel",
+  players: "one or two sentences: two to four instruments, each named with its role and its sound (e.g. 'picked acoustic guitar carrying the melody, warm and close; pulsing synth bass under the chorus')",
+  voice: "one or two sentences: who sings, the delivery and tone, and where the voice sits (close and upfront, or set back). If there are two singers, name both and where each one comes in",
+  arc: "one or two sentences describing the shape of the song: what the verses hold back, what the chorus adds, and what changes at the bridge or last chorus (e.g. 'verses hold to voice and piano; the chorus brings full drums and a gang vocal'). Describe the shape, not section tags; those go in the lyrics",
+  finish: "one or two sentences: the room, the width and the mix character, in concrete words (e.g. 'dry and tight, wide in the chorus, a warm tape top end')",
 };
 
 const PART_LEADS = /^(?:the\s+)?(?:sound|pulse|players?|voice|arc|finish)\s*(?:is|are|include|includes|keeps|:|-)\s*/i;

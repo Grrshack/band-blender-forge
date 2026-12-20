@@ -432,14 +432,18 @@ export function cleanAlternates(raw: Json, names: string[], count: number): Json
   return { alternates };
 }
 
-/** Longest each Studio Brief part may be, so all six always fit Suno's 1,000-character box. */
+/**
+ * Longest each Studio Brief part may be. The six together stay under 950, so the whole brief
+ * always fits Suno's 1,000-character box. Arc and players get the most room: they carry the
+ * song's shape and its instruments, which is where thin briefs lose the most.
+ */
 export const BRIEF_PART_MAX: Record<BriefKey, number> = {
-  sound: 120,
-  pulse: 120,
-  players: 220,
-  voice: 180,
-  arc: 100,
-  finish: 140,
+  sound: 130,
+  pulse: 110,
+  players: 240,
+  voice: 190,
+  arc: 160,
+  finish: 120,
 };
 
 /**

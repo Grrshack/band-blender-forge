@@ -10,7 +10,7 @@ import { checkLyrics } from "./lyric-check";
 import { addDuet, lyricStyleChecks } from "./lyric-style-checks";
 import { preflight } from "./preflight";
 import { COMMON_EXCLUDES, exportLyrics, hasCleanEnding, looksLikeBrief, mergeExcludes, placeVocal } from "./prompt-craft";
-import { SUNO_LIMITS, findStyleLeaks, fitToLimit, scrubArtistNames, type SunoVersion } from "./suno";
+import { STYLE_TARGET_FOR_VERSION, SUNO_LIMITS, findStyleLeaks, fitToLimit, scrubArtistNames, type SunoVersion } from "./suno";
 import type { Section } from "@/components/forge/types";
 
 export type CheckerInput = {
@@ -127,6 +127,14 @@ export function checkPrompt(input: CheckerInput): CheckerReport {
   }
   if (!HAS_TEMPO.test(style)) {
     issues.push({ box: "Style", level: "tip", message: "No tempo or pace. Add a BPM (\"92 BPM\") or a feel (\"laid-back\", \"driving\")." });
+  }
+  // Thin briefs sound generic. Not a fault, just a nudge toward the detail that makes the song.
+  if (input.version !== "mini" && style.length < 350) {
+    issues.push({
+      box: "Style",
+      level: "tip",
+      message: `Thin: ${style.length} characters. Add what the players are doing, how the song builds, or the room and mix. Suno has room for about ${STYLE_TARGET_FOR_VERSION[input.version]}.`,
+    });
   }
   if (!HAS_VOCAL.test(style)) {
     issues.push({

@@ -10,7 +10,7 @@
 export const SUNO_LIMITS = { style: 1000, exclude: 1000, lyrics: 5000, title: 100 } as const;
 
 /** Keep the style prompt a little under the hard cap so edits have headroom. */
-export const STYLE_TARGET = 850;
+export const STYLE_TARGET = 900;
 
 /**
  * Suno's v6 models (launched Sept 2026): v6-mini for everyone, v6 and v6-wild on Pro/Premier
@@ -18,15 +18,16 @@ export const STYLE_TARGET = 850;
  */
 export type SunoVersion = "mini" | "v6" | "wild";
 
-/** Per-version style tag character targets.
- * - mini: shorter prompts, lighter model
- * - v6:   flagship; natural-language descriptions work well
- * - wild: less predictable by design; anchor genre and mood, leave room for surprise
+/** Per-version style tag character targets. Suno's box takes 1,000; these aim a little under it.
+ * - mini: the free, lighter model; keeps a tighter prompt
+ * - v6:   flagship; full detail (players, voice, arc, finish) fits and helps
+ * - wild: less predictable by design; enough detail to anchor the genre, room left for surprise
+ * Raised in the Dec 2026 prompt update. The app used to aim lower (v6 700), which made briefs thin.
  */
 export const STYLE_TARGET_FOR_VERSION: Record<SunoVersion, number> = {
   mini: 400,
-  v6: 700,
-  wild: 600,
+  v6: 900,
+  wild: 750,
 };
 
 /** Human-readable labels for the version selector. */
